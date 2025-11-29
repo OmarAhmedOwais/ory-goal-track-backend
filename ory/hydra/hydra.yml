@@ -1,0 +1,18 @@
+dsn: ${DSN}
+
+serve:
+  public:
+    base_url: http://0.0.0.0:4444/
+  admin:
+    base_url: http://0.0.0.0:4445/
+
+log:
+  level: info
+
+urls:
+  self:
+    issuer: http://hydra:4445/
+
+secrets:
+  system:
+    - a-very-secret-hydra-system-secret

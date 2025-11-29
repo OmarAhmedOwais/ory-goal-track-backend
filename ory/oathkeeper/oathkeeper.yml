@@ -1,0 +1,28 @@
+serve:
+  proxy:
+    host: 0.0.0.0
+    port: 4455
+  api:
+    host: 0.0.0.0
+    port: 4456
+
+log:
+  level: info
+
+access_rules:
+  repositories:
+    - file:///etc/config/rules.yml
+authenticators:
+  anonymous:
+    enabled: true
+
+authorizers:
+  allow:
+    enabled: true
+
+mutators:
+  header:
+    enabled: true
+    config:
+      headers:
+        X-User: 'f429d7b8-b7d2-4c67-b1b7-f01881bea0e9'

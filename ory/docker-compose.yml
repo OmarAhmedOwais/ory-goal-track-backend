@@ -1,0 +1,82 @@
+version: '3.9'
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ory
+      POSTGRES_PASSWORD: ory
+      POSTGRES_DB: ory
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ports:
+      - '5432:5432'
+
+  kratos-migrate:
+    image: oryd/kratos:latest
+    depends_on: [db]
+    command: ['migrate', 'sql', '-e', '--yes']
+    environment:
+      DSN: postgres://ory:ory@db:5432/ory?sslmode=disable
+    # Use environment DSN for migrations; avoid mounting custom config to
+    # prevent schema validation errors during migrate.
+
+  kratos:
+    image: oryd/kratos:latest
+    depends_on: [kratos-migrate]
+    command: ['serve', '-c', '/etc/config/kratos.yml', '--dev']
+    environment:
+      DSN: postgres://ory:ory@db:5432/ory?sslmode=disable
+    ports:
+      - '4433:4433' # public
+      - '4434:4434' # admin
+    volumes:
+      - ./kratos/kratos.yml:/etc/config/kratos.yml:ro
+      - ./kratos/identity.schema.json:/etc/config/identity.schema.json:ro
+
+  hydra-migrate:
+    image: oryd/hydra:latest
+    depends_on: [db]
+    command: ['migrate', 'sql', '-e', '--yes']
+    environment:
+      DSN: postgres://ory:ory@db:5432/ory?sslmode=disable
+
+  hydra:
+    image: oryd/hydra:latest
+    depends_on: [hydra-migrate]
+    command: ['serve', 'all', '--config', '/etc/config/hydra.yml', '--dev']
+    environment:
+      DSN: postgres://ory:ory@db:5432/ory?sslmode=disable
+    ports:
+      - '4444:4444' # public
+      - '4445:4445' # admin
+    volumes:
+      - ./hydra/hydra.yml:/etc/config/hydra.yml
+
+  keto:
+    image: oryd/keto:latest
+    command: ['serve', '--config', '/etc/config/keto.yml']
+    depends_on: [db]
+    environment:
+      DSN: postgres://ory:ory@db:5432/ory?sslmode=disable
+    ports:
+      - '4466:4466' # read
+      - '4467:4467' # write
+    volumes:
+      - ./keto/keto.yml:/etc/config/keto.yml
+
+  oathkeeper:
+    image: oryd/oathkeeper:latest
+    command: ['serve', '--config', '/etc/config/oathkeeper.yml']
+    ports:
+      - '4455:4455' # public proxy
+      - '4456:4456' # decision API
+    environment:
+      - OATHKEEPER_AUTHENTICATORS_ANONYMOUS_ENABLED=true
+      - OATHKEEPER_AUTHENTICATORS_NOOP_ENABLED=true
+    volumes:
+      - ./oathkeeper/oathkeeper.yml:/etc/config/oathkeeper.yml
+      - ./oathkeeper/rules.yml:/etc/config/rules.yml
+
+volumes:
+  db_data:
